@@ -118,10 +118,10 @@ static void lept_encode_utf8(lept_context* c, unsigned u) {
     }
     else {
         assert(u <= 0x10FFFF);
-        PUTC(c, 0xF0 | ((u >> 18) & 0xFF));
-        PUTC(c, 0x80 | ((u >> 12) & 0x3F));
-        PUTC(c, 0x80 | ((u >>  6) & 0x3F));
-        PUTC(c, 0x80 | ( u        & 0x3F));
+        PUTC(c, 0xF0 | ((u >> 18) & 0xFF));     /*0xF0补充前5位为11110  (u>>18) & 0xFF 前3位*/ 
+        PUTC(c, 0x80 | ((u >> 12) & 0x3F));     /*0x80补充前2位为10     (u>>12) & 0x3F 中6位*/ 
+        PUTC(c, 0x80 | ((u >>  6) & 0x3F));     /*0x80补充前2位为10     (u>>6) & 0x3F 中6位*/ 
+        PUTC(c, 0x80 | ( u        & 0x3F));     /*0x80补充前2位为10     u & 0x3F 后6位*/ 
     }
 }
 

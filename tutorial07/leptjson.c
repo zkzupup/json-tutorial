@@ -348,6 +348,65 @@ int lept_parse(lept_value* v, const char* json) {
 
 static void lept_stringify_string(lept_context* c, const char* s, size_t len) {
     /* ... */
+    static const char hex_digits[] = { '0', '1', '2', '3', '4', '5', '6', '7', '8', '9', 'A', 'B', 'C', 'D', 'E', 'F' };
+    size_t i, size;
+    char *head, *p;
+    assert(s != NULL);
+    p = head = lept_context_push(c, size = len * 6 + 2);
+    *p++ = '"';
+    for (i = 0; i < len; ++i)
+    {
+        unsigned char ch = (unsigned char)s[i];
+        switch(ch)
+        {
+            case '\"': *p++ = '\\'; *p++ = '\"'; break;
+            case '\\': *p++ = '\\'; *p++ = '\\'; break;
+            case '\b': *p++ = '\\'; *p++ = 'b'; break;
+            case '\f': *p++ = '\\'; *p++ = 'f'; break;
+            case '\n': *p++ = '\\'; *p++ = 'n'; break;
+            case '\r': *p++ = '\\'; *p++ = 'r'; break;
+            case '\t': *p++ = '\\'; *p++ = 't'; break;
+            default:
+                if(ch < 0x20)
+                {
+                    *p++ = '\\'; *p++ = 'u'; *p++ = '0'; *p++ = '0';
+                    *p++ = hex_digits[ch >> 4];
+                    *p++ = hex_digits[ch & 15];
+                }
+                else
+                    *p++ = s[i];
+        }
+    }
+    *p++ = '"';
+    c->top -= size - (p - head);
+}
+
+static void lept_stringify_array(lept_context *c, const lept_value *e, size_t len){
+    size_t i;
+    PUTC(c, '[');
+    for (i = 0; i < len; ++i)
+    {
+        if(i > 0)
+            PUTC(c, ',');
+        lept_stringify_value(c, &e[i]);
+    }
+
+    PUTC(c, ']');
+}
+
+static void lept_stringify_object(lept_context *c, const lept_member *m, size_t len){
+    size_t i;
+    PUTC(c, '{');
+    for (i = 0; i < len; ++i)
+    {
+        if(i > 0)
+            PUTC(c, ',');
+        lept_stringify_string(c, m[i].k, m[i].klen);
+        PUTC(c, ':');
+        lept_stringify_value(c, &m[i].v);
+    }
+
+    PUTC(c, '}');
 }
 
 static void lept_stringify_value(lept_context* c, const lept_value* v) {
@@ -357,12 +416,8 @@ static void lept_stringify_value(lept_context* c, const lept_value* v) {
         case LEPT_TRUE:   PUTS(c, "true",  4); break;
         case LEPT_NUMBER: c->top -= 32 - sprintf(lept_context_push(c, 32), "%.17g", v->u.n); break;
         case LEPT_STRING: lept_stringify_string(c, v->u.s.s, v->u.s.len); break;
-        case LEPT_ARRAY:
-            /* ... */
-            break;
-        case LEPT_OBJECT:
-            /* ... */
-            break;
+        case LEPT_ARRAY: lept_stringify_array(c, v->u.a.e, v->u.a.size); break;
+        case LEPT_OBJECT: lept_stringify_object(c, v->u.o.m, v->u.o.size); break;
         default: assert(0 && "invalid type");
     }
 }

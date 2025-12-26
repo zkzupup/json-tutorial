@@ -130,10 +130,46 @@ static void test_parse_string() {
 static void test_parse_array() {
     lept_value v;
 
+     /* case 1 */ 
     lept_init(&v);
     EXPECT_EQ_INT(LEPT_PARSE_OK, lept_parse(&v, "[ ]"));
     EXPECT_EQ_INT(LEPT_ARRAY, lept_get_type(&v));
     EXPECT_EQ_SIZE_T(0, lept_get_array_size(&v));
+    lept_free(&v);
+
+     /* case 2 */ 
+    lept_init(&v);
+    EXPECT_EQ_INT(LEPT_PARSE_OK, lept_parse(&v, "[ null , false , true , 123 , \"abc\" ]"));
+    EXPECT_EQ_INT(LEPT_ARRAY, lept_get_type(&v));
+    EXPECT_EQ_SIZE_T(5, lept_get_array_size(&v));
+    EXPECT_EQ_INT(LEPT_NULL, lept_get_type(lept_get_array_element(&v, 0)));
+    EXPECT_EQ_INT(LEPT_FALSE, lept_get_type(lept_get_array_element(&v, 1)));
+    EXPECT_EQ_INT(LEPT_TRUE, lept_get_type(lept_get_array_element(&v, 2)));
+    EXPECT_EQ_INT(LEPT_NUMBER, lept_get_type(lept_get_array_element(&v, 3)));
+    EXPECT_EQ_INT(LEPT_STRING, lept_get_type(lept_get_array_element(&v, 4)));
+    EXPECT_EQ_DOUBLE(123.0, lept_get_number(lept_get_array_element(&v, 3)));
+    lept_value *t = lept_get_array_element(&v, 4);
+    EXPECT_EQ_STRING("abc", lept_get_string(t), lept_get_string_length(t));
+    lept_free(&v);
+
+    /* case 3 */ 
+    lept_init(&v);
+    EXPECT_EQ_INT(LEPT_PARSE_OK, lept_parse(&v, "[ [ ] , [ 0 ] , [ 0 , 1 ] , [ 0 , 1 , 2 ] ]"));
+    EXPECT_EQ_INT(LEPT_ARRAY, lept_get_type(&v));
+    EXPECT_EQ_SIZE_T(4, lept_get_array_size(&v));
+    size_t i, j;
+    for (i = 0; i < 4; ++i)
+    {
+        lept_value *t = lept_get_array_element(&v, i);
+        EXPECT_EQ_INT(LEPT_ARRAY, lept_get_type(t));
+        EXPECT_EQ_SIZE_T(i, lept_get_array_size(t));
+        for (j = 0; j < i; ++j)
+        {
+            lept_value *tt = lept_get_array_element(t, j);
+            EXPECT_EQ_INT(LEPT_NUMBER, lept_get_type(tt));
+            EXPECT_EQ_DOUBLE((double)j, lept_get_number(tt));
+        }
+    }
     lept_free(&v);
 }
 
